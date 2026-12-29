@@ -40,9 +40,12 @@ export default defineConfig({
         ],
       },
       workbox: {
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ["**/*.{js,css,html,ico,png,svg,webp}"],
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/__/],
+        navigateFallbackDenylist: [/^\/__/, /^\/assets\//],
         runtimeCaching: [
           {
             // Explicitly bypass service worker caching for external upload/API POST requests
@@ -51,18 +54,18 @@ export default defineConfig({
             handler: "NetworkOnly",
           },
           {
-            // Cache Cloudinary shoe photos (GET only) for fast repeat viewing in Gallery/OrderDetail
+            // Cache only valid CORS 200 Cloudinary images (v2 discards prior opaque status:0 entries)
             urlPattern: /^https:\/\/res\.cloudinary\.com\/.*\.(?:png|jpg|jpeg|webp|gif)(?:\?.*)?$/i,
             method: "GET",
             handler: "CacheFirst",
             options: {
-              cacheName: "cloudinary-images",
+              cacheName: "cloudinary-images-v2",
               expiration: {
                 maxEntries: 150,
                 maxAgeSeconds: 60 * 60 * 24 * 30,
               },
               cacheableResponse: {
-                statuses: [0, 200],
+                statuses: [200],
               },
             },
           },

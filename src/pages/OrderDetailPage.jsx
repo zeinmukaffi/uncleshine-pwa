@@ -282,6 +282,7 @@ function OrderDetailPage() {
                                 src={photo.url}
                                 alt={`${stage} ${slotItem.key}`}
                                 loading="lazy"
+                                crossOrigin="anonymous"
                                 className="aspect-[4/5] w-full rounded-xl bg-slate-100 object-cover"
                               />
                               <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-slate-500">

@@ -95,7 +95,7 @@ function NewOrderPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-xl px-4 py-4">
+      <main className="mx-auto max-w-xl px-4 pt-4 pb-28">
         <form
           onSubmit={handleSubmit}
           className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6"

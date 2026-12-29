@@ -69,7 +69,14 @@ service cloud.firestore {
         && changedKeys().hasOnly(['name', 'role', 'active'])
         && request.resource.data.name is string
         && isValidRole(request.resource.data.role)
-        && request.resource.data.active is bool;
+        && request.resource.data.active is bool
+        && (
+          uid != request.auth.uid
+          || (
+            request.resource.data.role == resource.data.role
+            && request.resource.data.active == resource.data.active
+          )
+        );
       allow delete: if isOwner();
     }
 

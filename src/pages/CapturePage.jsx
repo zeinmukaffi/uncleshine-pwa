@@ -283,6 +283,7 @@ function CapturePage() {
             <img
               src={ghostUrl}
               alt="Ghost overlay before"
+              crossOrigin="anonymous"
               className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30"
             />
           )}

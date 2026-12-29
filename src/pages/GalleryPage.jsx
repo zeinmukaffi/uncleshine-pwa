@@ -542,6 +542,7 @@ function GalleryPage() {
                             src={beforeMain.url}
                             alt={`Before ${order.brandModel}`}
                             loading="lazy"
+                            crossOrigin="anonymous"
                             className="aspect-[4/5] max-h-[360px] w-full rounded-xl bg-slate-100 object-cover"
                           />
                           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
@@ -584,6 +585,7 @@ function GalleryPage() {
                             src={afterMain.url}
                             alt={`After ${order.brandModel}`}
                             loading="lazy"
+                            crossOrigin="anonymous"
                             className="aspect-[4/5] max-h-[360px] w-full rounded-xl bg-slate-100 object-cover"
                           />
                           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">

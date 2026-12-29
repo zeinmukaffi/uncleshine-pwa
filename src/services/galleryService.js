@@ -164,12 +164,28 @@ function triggerBlobDownload(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
-async function fetchPhotoBlob(url) {
-  const response = await fetch(url);
+function appendCacheBuster(url) {
+  const separator = url.includes("?") ? "&" : "?";
+  return `${url}${separator}cb=${Date.now()}`;
+}
+
+async function fetchPhotoBlobOnce(url) {
+  const response = await fetch(url, { mode: "cors" });
   if (!response.ok) {
+    console.error(`Gagal fetch foto (${response.status}): ${url}`);
     throw new Error(`HTTP ${response.status}`);
   }
   return response.blob();
+}
+
+async function fetchPhotoBlob(url) {
+  try {
+    return await fetchPhotoBlobOnce(url);
+  } catch (firstErr) {
+    // Retry once with a cache-busting query param in case an older SW cached an opaque response
+    console.warn("Fetch foto gagal, mencoba ulang tanpa cache:", firstErr);
+    return fetchPhotoBlobOnce(appendCacheBuster(url));
+  }
 }
 
 export async function downloadSinglePhoto(order, stage, slot, photo) {
