@@ -4,6 +4,8 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { getHomeRouteByRole } from "./services/authService";
 import LoginPage from "./pages/LoginPage";
 import OrdersPage from "./pages/OrdersPage";
+import NewOrderPage from "./pages/NewOrderPage";
+import OrderDetailPage from "./pages/OrderDetailPage";
 import GalleryPage from "./pages/GalleryPage";
 import DashboardPage from "./pages/DashboardPage";
 
@@ -25,6 +27,22 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={["staff", "admin", "owner"]}>
                 <OrdersPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/orders/new"
+            element={
+              <ProtectedRoute allowedRoles={["staff", "admin"]}>
+                <NewOrderPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/orders/:id"
+            element={
+              <ProtectedRoute allowedRoles={["staff", "admin", "owner"]}>
+                <OrderDetailPage />
               </ProtectedRoute>
             }
           />
