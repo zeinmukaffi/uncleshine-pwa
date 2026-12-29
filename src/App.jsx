@@ -6,6 +6,7 @@ import LoginPage from "./pages/LoginPage";
 import OrdersPage from "./pages/OrdersPage";
 import NewOrderPage from "./pages/NewOrderPage";
 import OrderDetailPage from "./pages/OrderDetailPage";
+import CapturePage from "./pages/CapturePage";
 import GalleryPage from "./pages/GalleryPage";
 import DashboardPage from "./pages/DashboardPage";
 
@@ -43,6 +44,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={["staff", "admin", "owner"]}>
                 <OrderDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/orders/:id/capture"
+            element={
+              <ProtectedRoute allowedRoles={["staff", "admin"]}>
+                <CapturePage />
               </ProtectedRoute>
             }
           />
