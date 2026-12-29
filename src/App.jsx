@@ -1,30 +1,53 @@
-import { useState } from "react";
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
-import { db } from "./firebase/config";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import { ProtectedRoute } from "./components/ProtectedRoute";
+import { getHomeRouteByRole } from "./services/authService";
+import LoginPage from "./pages/LoginPage";
+import OrdersPage from "./pages/OrdersPage";
+import GalleryPage from "./pages/GalleryPage";
+import DashboardPage from "./pages/DashboardPage";
+
+function HomeRedirect() {
+  const { user, role, loading } = useAuth();
+  if (loading) return <p style={{ padding: 24 }}>Memuat sesi...</p>;
+  if (!user || !role) return <Navigate to="/login" replace />;
+  return <Navigate to={getHomeRouteByRole(role)} replace />;
+}
 
 function App() {
-  const [status, setStatus] = useState("Belum dites");
-
-  async function handleTestFirestore() {
-    setStatus("Mengirim data...");
-    try {
-      const docRef = await addDoc(collection(db, "test_connection"), {
-        pesan: "Halo dari Uncle Shine PWA",
-        createdAt: serverTimestamp(),
-      });
-      setStatus(`Berhasil! Document ID: ${docRef.id}`);
-    } catch (err) {
-      console.error(err);
-      setStatus(`Gagal: ${err.message}`);
-    }
-  }
-
   return (
-    <main style={{ padding: 24, fontFamily: "sans-serif" }}>
-      <h1>Uncle Shine - Tes Koneksi Firebase</h1>
-      <button onClick={handleTestFirestore}>Tes Simpan ke Firestore</button>
-      <p>Status: {status}</p>
-    </main>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/orders"
+            element={
+              <ProtectedRoute allowedRoles={["staff", "admin", "owner"]}>
+                <OrdersPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/gallery"
+            element={
+              <ProtectedRoute allowedRoles={["admin", "owner"]}>
+                <GalleryPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={["owner"]}>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<HomeRedirect />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

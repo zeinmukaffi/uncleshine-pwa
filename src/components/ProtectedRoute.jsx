@@ -1,0 +1,21 @@
+import { Navigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { getHomeRouteByRole } from "../services/authService";
+
+export function ProtectedRoute({ allowedRoles, children }) {
+  const { user, role, loading } = useAuth();
+
+  if (loading) {
+    return <p style={{ padding: 24 }}>Memuat sesi...</p>;
+  }
+
+  if (!user || !role) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (allowedRoles && !allowedRoles.includes(role)) {
+    return <Navigate to={getHomeRouteByRole(role)} replace />;
+  }
+
+  return children;
+}
