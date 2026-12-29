@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { BottomNav } from "../components/BottomNav";
+import { EmptyState } from "../components/EmptyState";
+import { MetricGridSkeleton } from "../components/Skeleton";
 import { useAuth } from "../context/AuthContext";
 import { logoutUser } from "../services/authService";
 import { getDashboardMetrics } from "../services/dashboardService";
@@ -15,13 +18,6 @@ function formatDate(ts) {
     minute: "2-digit",
   });
 }
-
-const CARD_STYLE = {
-  border: "1px solid #cbd5e1",
-  borderRadius: 8,
-  padding: 14,
-  background: "#f8fafc",
-};
 
 function DashboardPage() {
   const { profile, role } = useAuth();
@@ -71,257 +67,218 @@ function DashboardPage() {
   }, []);
 
   return (
-    <main
-      style={{
-        padding: 20,
-        fontFamily: "sans-serif",
-        maxWidth: 900,
-        margin: "0 auto",
-        textAlign: "left",
-        background: "#ffffff",
-        color: "#0f172a",
-      }}
-    >
-      <header
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          flexWrap: "wrap",
-          gap: 12,
-          marginBottom: 16,
-          paddingBottom: 12,
-          borderBottom: "1px solid #e2e8f0",
-        }}
-      >
-        <div>
-          <h1 style={{ margin: "0 0 4px", fontSize: 24, color: "#0f172a" }}>
-            Dashboard Owner
-          </h1>
-          <p style={{ margin: 0, fontSize: 14, color: "#475569" }}>
-            Halo, {profile?.name} ({role})
-          </p>
-        </div>
+    <div className="app-shell bg-slate-50">
+      <header className="safe-top sticky top-0 z-30 border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3">
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-bold text-slate-900">
+              Dashboard Owner
+            </h1>
+            <p className="truncate text-xs text-slate-500">
+              {profile?.name} · <span className="capitalize">{role}</span>
+            </p>
+          </div>
 
-        <nav
-          style={{
-            display: "flex",
-            gap: 12,
-            flexWrap: "wrap",
-            alignItems: "center",
-            fontSize: 14,
-          }}
-        >
-          <Link to="/orders">Antrean Order</Link>
-          <Link to="/gallery">Galeri</Link>
-          <Link to="/settings">Settings</Link>
-          <button type="button" onClick={loadMetrics} disabled={loading}>
-            Refresh
-          </button>
-          <button type="button" onClick={logoutUser}>
-            Logout
-          </button>
-        </nav>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={loadMetrics}
+              disabled={loading}
+              className="min-h-[48px] cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            >
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={logoutUser}
+              className="min-h-[48px] cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
       </header>
 
-      {error && (
-        <p style={{ color: "#b91c1c", marginBottom: 12, fontSize: 14 }}>
-          {error}
-        </p>
-      )}
-
-      {loading ? (
-        <p>Memuat metrik...</p>
-      ) : metrics ? (
-        <div style={{ display: "grid", gap: 20 }}>
-          {/* Summary cards */}
-          <section
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-              gap: 12,
-            }}
+      <main className="mx-auto max-w-4xl px-4 py-4">
+        {error && (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
           >
-            <div style={CARD_STYLE}>
-              <div style={{ fontSize: 13, color: "#475569" }}>Order Hari Ini</div>
-              <div style={{ fontSize: 28, fontWeight: "bold", color: "#166534" }}>
-                {metrics.todayTotal}
-              </div>
-            </div>
+            {error}
+          </div>
+        )}
 
-            <div style={CARD_STYLE}>
-              <div style={{ fontSize: 13, color: "#475569" }}>Order Bulan Ini</div>
-              <div style={{ fontSize: 28, fontWeight: "bold", color: "#166534" }}>
-                {metrics.monthTotal}
-                {metrics.monthTruncated ? "+" : ""}
+        {loading ? (
+          <MetricGridSkeleton />
+        ) : metrics ? (
+          <div className="grid gap-5">
+            {/* Summary cards */}
+            <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+                <p className="text-xs font-medium text-slate-500">
+                  Order Hari Ini
+                </p>
+                <p className="mt-1 text-3xl font-bold tracking-tight text-emerald-800">
+                  {metrics.todayTotal}
+                </p>
               </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+                <p className="text-xs font-medium text-slate-500">
+                  Order Bulan Ini
+                </p>
+                <p className="mt-1 text-3xl font-bold tracking-tight text-emerald-800">
+                  {metrics.monthTotal}
+                  {metrics.monthTruncated ? "+" : ""}
+                </p>
+                {metrics.monthTruncated && (
+                  <p className="mt-1 text-[11px] font-medium text-yellow-900">
+                    Dibatasi {metrics.monthQueryLimit} order terbaru
+                  </p>
+                )}
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+                <p className="text-xs font-medium text-slate-500">
+                  Total Semua Order
+                </p>
+                <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
+                  {metrics.totalOrdersAllTime}
+                </p>
+              </div>
+            </section>
+
+            {/* Status breakdown */}
+            <section>
+              <h2 className="mb-2.5 text-sm font-bold uppercase tracking-wide text-slate-600">
+                Jumlah Order per Status
+              </h2>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {["waiting_before", "in_progress", "completed"].map(
+                  (statusKey) => (
+                    <div
+                      key={statusKey}
+                      className={[
+                        "rounded-2xl border p-4 shadow-xs",
+                        statusKey === "waiting_before"
+                          ? "border-yellow-300 bg-yellow-50/70"
+                          : statusKey === "completed"
+                            ? "border-emerald-200 bg-emerald-50/60"
+                            : "border-slate-200 bg-white",
+                      ].join(" ")}
+                    >
+                      <p className="text-xs font-medium text-slate-600">
+                        {ORDER_STATUS_LABELS[statusKey]}
+                      </p>
+                      <p className="mt-1 text-2xl font-bold text-slate-900">
+                        {metrics.statusCounts[statusKey]}
+                      </p>
+                    </div>
+                  )
+                )}
+              </div>
+            </section>
+
+            {/* Photo count per staff (month query) */}
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+              <h2 className="text-base font-bold text-slate-900">
+                Jumlah Foto per Staff (Bulan Ini)
+              </h2>
               {metrics.monthTruncated && (
-                <div style={{ fontSize: 11, color: "#854d0e" }}>
-                  Dibatasi {metrics.monthQueryLimit} order terbaru
+                <p className="mt-1 text-xs font-medium text-yellow-900">
+                  Dihitung dari {metrics.monthQueryLimit} order terbaru bulan ini.
+                </p>
+              )}
+
+              {metrics.photoCountsByStaff.length === 0 ? (
+                <div className="mt-3">
+                  <EmptyState
+                    title="Belum ada foto bulan ini"
+                    description="Jumlah foto per staff akan muncul setelah ada foto diunggah."
+                  />
+                </div>
+              ) : (
+                <div className="mt-3 overflow-hidden rounded-xl border border-slate-200">
+                  <table className="w-full border-collapse text-sm">
+                    <thead>
+                      <tr className="bg-slate-50 text-left text-xs font-semibold text-slate-600">
+                        <th className="px-3.5 py-2.5">Nama Staff</th>
+                        <th className="px-3.5 py-2.5 text-right">Jumlah Foto</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {metrics.photoCountsByStaff.map((row) => (
+                        <tr key={row.name} className="bg-white">
+                          <td className="px-3.5 py-2.5 font-medium text-slate-900">
+                            {row.name}
+                          </td>
+                          <td className="px-3.5 py-2.5 text-right font-bold text-emerald-800">
+                            {row.count}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
-            </div>
+            </section>
 
-            <div style={CARD_STYLE}>
-              <div style={{ fontSize: 13, color: "#475569" }}>
-                Total Semua Order
+            {/* Completed orders missing photos.after.samping */}
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-bold text-slate-900">
+                  Order Selesai Tanpa Foto After (Samping)
+                </h2>
+                <span
+                  className={[
+                    "rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+                    metrics.missingAfterOrders.length > 0
+                      ? "border-yellow-300 bg-yellow-50 text-yellow-900"
+                      : "border-emerald-200 bg-emerald-50 text-emerald-900",
+                  ].join(" ")}
+                >
+                  {metrics.missingAfterOrders.length}
+                </span>
               </div>
-              <div style={{ fontSize: 28, fontWeight: "bold" }}>
-                {metrics.totalOrdersAllTime}
-              </div>
-            </div>
-          </section>
 
-          {/* Status breakdown */}
-          <section>
-            <h2 style={{ fontSize: 18, margin: "0 0 10px", color: "#0f172a" }}>
-              Jumlah Order per Status
-            </h2>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-                gap: 12,
-              }}
-            >
-              {["waiting_before", "in_progress", "completed"].map((statusKey) => (
-                <div key={statusKey} style={CARD_STYLE}>
-                  <div style={{ fontSize: 13, color: "#475569" }}>
-                    {ORDER_STATUS_LABELS[statusKey]}
-                  </div>
-                  <div style={{ fontSize: 24, fontWeight: "bold" }}>
-                    {metrics.statusCounts[statusKey]}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
+              {metrics.completedScanTruncated && (
+                <p className="mt-1 text-xs font-medium text-yellow-900">
+                  Dipindai dari {metrics.completedScanLimit} order selesai terbaru.
+                </p>
+              )}
 
-          {/* Photo count per staff (month query) */}
-          <section>
-            <h2 style={{ fontSize: 18, margin: "0 0 6px", color: "#0f172a" }}>
-              Jumlah Foto per Staff (Bulan Ini)
-            </h2>
-            {metrics.monthTruncated && (
-              <p style={{ fontSize: 12, color: "#854d0e", marginBottom: 8 }}>
-                Dihitung dari {metrics.monthQueryLimit} order terbaru bulan ini.
-              </p>
-            )}
-            {metrics.photoCountsByStaff.length === 0 ? (
-              <p style={{ fontSize: 14, color: "#475569" }}>
-                Belum ada foto terunggah bulan ini.
-              </p>
-            ) : (
-              <table
-                style={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                  fontSize: 14,
-                }}
-              >
-                <thead>
-                  <tr style={{ background: "#f8fafc" }}>
-                    <th
-                      style={{
-                        textAlign: "left",
-                        padding: 8,
-                        border: "1px solid #cbd5e1",
-                      }}
-                    >
-                      Nama Staff
-                    </th>
-                    <th
-                      style={{
-                        textAlign: "right",
-                        padding: 8,
-                        border: "1px solid #cbd5e1",
-                      }}
-                    >
-                      Jumlah Foto
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {metrics.photoCountsByStaff.map((row) => (
-                    <tr key={row.name}>
-                      <td
-                        style={{
-                          padding: 8,
-                          border: "1px solid #cbd5e1",
-                        }}
+              {metrics.missingAfterOrders.length === 0 ? (
+                <p className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm font-medium text-emerald-900">
+                  Semua order selesai sudah memiliki foto After samping.
+                </p>
+              ) : (
+                <ul className="mt-3 grid gap-2.5">
+                  {metrics.missingAfterOrders.map((order) => (
+                    <li key={order.id}>
+                      <Link
+                        to={`/orders/${order.id}`}
+                        className="flex min-h-[48px] flex-col justify-center rounded-xl border border-yellow-300 bg-yellow-50 px-3.5 py-2.5 transition-colors hover:bg-yellow-100/80"
                       >
-                        {row.name}
-                      </td>
-                      <td
-                        style={{
-                          padding: 8,
-                          border: "1px solid #cbd5e1",
-                          textAlign: "right",
-                          fontWeight: "bold",
-                        }}
-                      >
-                        {row.count}
-                      </td>
-                    </tr>
+                        <span className="text-sm font-bold text-yellow-950">
+                          Nota {order.notaNumber} — {order.brandModel} →
+                        </span>
+                        <span className="mt-0.5 text-xs text-yellow-900/80">
+                          {order.id} · Diinput oleh {order.createdByName || "-"} ·{" "}
+                          {formatDate(order.createdAt)}
+                        </span>
+                      </Link>
+                    </li>
                   ))}
-                </tbody>
-              </table>
-            )}
-          </section>
+                </ul>
+              )}
+            </section>
+          </div>
+        ) : null}
+      </main>
 
-          {/* Completed orders missing photos.after.samping */}
-          <section>
-            <h2 style={{ fontSize: 18, margin: "0 0 6px", color: "#0f172a" }}>
-              Order Selesai Tanpa Foto After (Samping) (
-              {metrics.missingAfterOrders.length})
-            </h2>
-            {metrics.completedScanTruncated && (
-              <p style={{ fontSize: 12, color: "#854d0e", marginBottom: 8 }}>
-                Dipindai dari {metrics.completedScanLimit} order selesai terbaru.
-              </p>
-            )}
-            {metrics.missingAfterOrders.length === 0 ? (
-              <p style={{ fontSize: 14, color: "#166534" }}>
-                Semua order selesai sudah memiliki foto After samping.
-              </p>
-            ) : (
-              <ul
-                style={{
-                  listStyle: "none",
-                  padding: 0,
-                  margin: 0,
-                  display: "grid",
-                  gap: 8,
-                }}
-              >
-                {metrics.missingAfterOrders.map((order) => (
-                  <li
-                    key={order.id}
-                    style={{
-                      border: "1px solid #fde047",
-                      background: "#fef9c3",
-                      borderRadius: 6,
-                      padding: 10,
-                    }}
-                  >
-                    <Link
-                      to={`/orders/${order.id}`}
-                      style={{ fontWeight: "bold", color: "#854d0e" }}
-                    >
-                      Nota {order.notaNumber} — {order.brandModel}
-                    </Link>
-                    <div style={{ fontSize: 12, color: "#713f12" }}>
-                      {order.id} · Diinput oleh {order.createdByName || "-"} ·{" "}
-                      {formatDate(order.createdAt)}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-      ) : null}
-    </main>
+      <BottomNav />
+    </div>
   );
 }
 

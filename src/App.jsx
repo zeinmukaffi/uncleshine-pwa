@@ -14,12 +14,25 @@ const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 
 function PageFallback() {
-  return <p style={{ padding: 24, fontFamily: "sans-serif" }}>Memuat halaman...</p>;
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-slate-50 p-6">
+      <div className="flex flex-col items-center gap-3 text-slate-600">
+        <div className="h-8 w-8 animate-spin rounded-full border-3 border-emerald-200 border-t-emerald-800" />
+        <p className="text-sm font-medium">Memuat halaman...</p>
+      </div>
+    </div>
+  );
 }
 
 function HomeRedirect() {
   const { user, role, loading } = useAuth();
-  if (loading) return <p style={{ padding: 24 }}>Memuat sesi...</p>;
+  if (loading) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-slate-50 p-6">
+        <p className="text-sm font-medium text-slate-600">Memuat sesi...</p>
+      </div>
+    );
+  }
   if (!user || !role) return <Navigate to="/login" replace />;
   return <Navigate to={getHomeRouteByRole(role)} replace />;
 }

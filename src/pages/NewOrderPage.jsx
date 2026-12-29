@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { BottomNav } from "../components/BottomNav";
 import { useAuth } from "../context/AuthContext";
 import { createOrder, TREATMENT_OPTIONS } from "../services/orderService";
 import { getActiveTreatments } from "../services/settingsService";
@@ -81,109 +82,152 @@ function NewOrderPage() {
   }
 
   return (
-    <main
-      style={{
-        padding: 24,
-        fontFamily: "sans-serif",
-        maxWidth: 480,
-        margin: "0 auto",
-        textAlign: "left",
-      }}
-    >
-      <p>
-        <Link to="/orders">← Kembali ke Antrean</Link>
-      </p>
-      <h1>Input Nota Baru</h1>
+    <div className="app-shell bg-slate-50">
+      <header className="safe-top sticky top-0 z-30 border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-xl items-center gap-2 px-3 py-2">
+          <Link
+            to="/orders"
+            className="inline-flex min-h-[48px] items-center rounded-xl px-3 text-sm font-medium text-emerald-800 hover:bg-emerald-50"
+          >
+            ← Antrean
+          </Link>
+          <h1 className="text-base font-bold text-slate-900">Input Nota Baru</h1>
+        </div>
+      </header>
 
-      <form onSubmit={handleSubmit} style={{ display: "grid", gap: 12 }}>
-        <label style={{ display: "grid", gap: 4 }}>
-          Nomor Nota Fisik *
-          <input
-            type="text"
-            placeholder="Contoh: 014"
-            value={notaNumber}
-            onChange={(e) => setNotaNumber(e.target.value)}
-            required
-          />
-        </label>
+      <main className="mx-auto max-w-xl px-4 py-4">
+        <form
+          onSubmit={handleSubmit}
+          className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6"
+        >
+          <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+            <span>
+              Nomor Nota Fisik <span className="text-red-600">*</span>
+            </span>
+            <input
+              type="text"
+              placeholder="Contoh: 014"
+              value={notaNumber}
+              onChange={(e) => setNotaNumber(e.target.value)}
+              required
+              className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none"
+            />
+          </label>
 
-        <label style={{ display: "grid", gap: 4 }}>
-          Brand / Model Sepatu *
-          <input
-            type="text"
-            placeholder="Contoh: New Balance 1000"
-            value={brandModel}
-            onChange={(e) => setBrandModel(e.target.value)}
-            required
-          />
-        </label>
+          <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+            <span>
+              Brand / Model Sepatu <span className="text-red-600">*</span>
+            </span>
+            <input
+              type="text"
+              placeholder="Contoh: New Balance 1000"
+              value={brandModel}
+              onChange={(e) => setBrandModel(e.target.value)}
+              required
+              className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none"
+            />
+          </label>
 
-        <label style={{ display: "grid", gap: 4 }}>
-          Warna
-          <input
-            type="text"
-            placeholder="Contoh: Hitam abu-abu"
-            value={color}
-            onChange={(e) => setColor(e.target.value)}
-          />
-        </label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+              Warna
+              <input
+                type="text"
+                placeholder="Hitam abu-abu"
+                value={color}
+                onChange={(e) => setColor(e.target.value)}
+                className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none"
+              />
+            </label>
 
-        <label style={{ display: "grid", gap: 4 }}>
-          Material
-          <input
-            type="text"
-            placeholder="Contoh: Mesh & suede"
-            value={material}
-            onChange={(e) => setMaterial(e.target.value)}
-          />
-        </label>
+            <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+              Material
+              <input
+                type="text"
+                placeholder="Mesh & suede"
+                value={material}
+                onChange={(e) => setMaterial(e.target.value)}
+                className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none"
+              />
+            </label>
+          </div>
 
-        <fieldset style={{ display: "grid", gap: 6, padding: 10 }}>
-          <legend>Jenis Treatment *</legend>
-          {treatmentOptions.length === 0 ? (
-            <p style={{ margin: 0, fontSize: 13 }}>
-              Belum ada layanan aktif. Hubungi owner untuk mengaktifkan layanan.
-            </p>
-          ) : (
-            treatmentOptions.map((option) => (
-              <label key={option} style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <input
-                  type="checkbox"
-                  checked={treatments.includes(option)}
-                  onChange={() => handleToggleTreatment(option)}
-                />
-                {option}
-              </label>
-            ))
+          <fieldset className="grid gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+            <legend className="px-1 text-sm font-medium text-slate-700">
+              Jenis Treatment <span className="text-red-600">*</span>
+            </legend>
+            {treatmentOptions.length === 0 ? (
+              <p className="rounded-lg border border-yellow-300 bg-yellow-50 px-3 py-2 text-xs text-yellow-900">
+                Belum ada layanan aktif. Hubungi owner untuk mengaktifkan layanan.
+              </p>
+            ) : (
+              treatmentOptions.map((option) => {
+                const checked = treatments.includes(option);
+                return (
+                  <label
+                    key={option}
+                    className={[
+                      "flex min-h-[48px] cursor-pointer items-center gap-3 rounded-xl border px-3.5 text-sm font-medium transition-colors",
+                      checked
+                        ? "border-emerald-700 bg-emerald-50 text-emerald-900"
+                        : "border-slate-200 bg-white text-slate-800 hover:bg-slate-50",
+                    ].join(" ")}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => handleToggleTreatment(option)}
+                      className="h-5 w-5 rounded accent-emerald-800"
+                    />
+                    <span>{option}</span>
+                  </label>
+                );
+              })
+            )}
+          </fieldset>
+
+          <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+            Catatan Noda / Kondisi
+            <textarea
+              rows={3}
+              placeholder="Contoh: Lumpur tebal di midsole, ujung sepatu kusam"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="min-h-[96px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none"
+            />
+          </label>
+
+          <label className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-medium text-slate-800">
+            <input
+              type="checkbox"
+              checked={allowContent}
+              onChange={(e) => setAllowContent(e.target.checked)}
+              className="h-5 w-5 rounded accent-emerald-800"
+            />
+            <span>Boleh dipakai untuk konten media sosial</span>
+          </label>
+
+          {error && (
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+            >
+              {error}
+            </div>
           )}
-        </fieldset>
 
-        <label style={{ display: "grid", gap: 4 }}>
-          Catatan Noda / Kondisi
-          <textarea
-            rows={3}
-            placeholder="Contoh: Lumpur tebal di midsole, ujung sepatu kusam"
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-        </label>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="min-h-[48px] w-full cursor-pointer rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-emerald-900 disabled:cursor-wait disabled:opacity-60"
+          >
+            {submitting ? "Menyimpan..." : "Simpan Nota"}
+          </button>
+        </form>
+      </main>
 
-        <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <input
-            type="checkbox"
-            checked={allowContent}
-            onChange={(e) => setAllowContent(e.target.checked)}
-          />
-          Boleh dipakai untuk konten media sosial
-        </label>
-
-        {error && <p style={{ color: "red", margin: 0 }}>{error}</p>}
-
-        <button type="submit" disabled={submitting}>
-          {submitting ? "Menyimpan..." : "Simpan Nota"}
-        </button>
-      </form>
-    </main>
+      <BottomNav />
+    </div>
   );
 }
 

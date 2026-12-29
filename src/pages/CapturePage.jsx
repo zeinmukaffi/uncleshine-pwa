@@ -220,164 +220,152 @@ function CapturePage() {
   }
 
   if (loadingOrder) {
-    return <p style={{ padding: 24, fontFamily: "sans-serif" }}>Memuat kamera...</p>;
+    return (
+      <main className="flex min-h-dvh items-center justify-center bg-slate-50 p-6">
+        <p className="text-sm font-medium text-slate-600">Memuat kamera...</p>
+      </main>
+    );
   }
 
   if (!order) {
     return (
-      <main style={{ padding: 24, fontFamily: "sans-serif" }}>
-        <p>Data nota tidak ditemukan.</p>
-        <Link to="/orders">← Kembali ke Antrean</Link>
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center">
+        <p className="text-sm font-medium text-slate-700">
+          Data nota tidak ditemukan.
+        </p>
+        <Link
+          to="/orders"
+          className="inline-flex min-h-[48px] items-center rounded-xl bg-emerald-800 px-5 text-sm font-semibold text-white"
+        >
+          ← Kembali ke Antrean
+        </Link>
       </main>
     );
   }
 
   return (
-    <main
-      style={{
-        padding: 16,
-        fontFamily: "sans-serif",
-        maxWidth: 420,
-        margin: "0 auto",
-        textAlign: "left",
-      }}
-    >
-      <p style={{ marginTop: 0 }}>
-        <Link to={`/orders/${order.id}`}>← Kembali ke Detail Nota</Link>
-      </p>
+    <div className="safe-top flex min-h-dvh flex-col bg-slate-50 pb-[env(safe-area-inset-bottom)]">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-md items-center gap-2 px-3 py-2">
+          <Link
+            to={`/orders/${order.id}`}
+            className="inline-flex min-h-[48px] shrink-0 items-center rounded-xl px-3 text-sm font-medium text-emerald-800 hover:bg-emerald-50"
+          >
+            ← Detail
+          </Link>
+          <div className="min-w-0">
+            <h1 className="truncate text-sm font-bold text-slate-900">
+              {STAGE_LABELS[stage]} · {slotInfo?.label}
+            </h1>
+            <p className="truncate text-xs text-slate-500">
+              Nota {order.notaNumber} ({order.brandModel})
+            </p>
+          </div>
+        </div>
+      </header>
 
-      <h1 style={{ fontSize: 20, marginBottom: 4 }}>
-        Foto {STAGE_LABELS[stage]} - {slotInfo?.label}
-      </h1>
-      <p style={{ marginTop: 0, fontSize: 13 }}>
-        Nota {order.notaNumber} ({order.brandModel})
-      </p>
-      <p style={{ fontSize: 12, marginTop: 0 }}>
-        SOP: Pastikan lampu meja menyala dan alas foto polos bersih.
-      </p>
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-3 px-4 py-3">
+        <div className="rounded-lg border border-yellow-300 bg-yellow-50 px-3 py-2 text-xs text-yellow-900">
+          <strong>SOP:</strong> Nyalakan lampu meja dan pastikan alas foto polos bersih.
+        </div>
 
-      {/* Bingkai kamera / preview 4:5 */}
-      <div
-        style={{
-          position: "relative",
-          width: "100%",
-          aspectRatio: "4 / 5",
-          background: "#111",
-          overflow: "hidden",
-          marginBottom: 12,
-        }}
-      >
-        <video
-          ref={videoRef}
-          autoPlay
-          playsInline
-          muted
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            display: previewUrl ? "none" : "block",
-          }}
-        />
-
-        {!previewUrl && ghostUrl && showGhost && (
-          <img
-            src={ghostUrl}
-            alt="Ghost overlay before"
-            style={{
-              position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              opacity: 0.3,
-              pointerEvents: "none",
-            }}
+        {/* Bingkai kamera / preview 4:5 — ZERO backdrop-blur atau filter CSS pada <video> */}
+        <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-neutral-900">
+          <video
+            ref={videoRef}
+            autoPlay
+            playsInline
+            muted
+            className={`h-full w-full object-cover ${previewUrl ? "hidden" : "block"}`}
           />
-        )}
 
-        {previewUrl && (
-          <img
-            src={previewUrl}
-            alt="Preview hasil foto"
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              display: "block",
-            }}
-          />
-        )}
-      </div>
-
-      {cameraError && (
-        <p style={{ color: "orange", fontSize: 13 }}>{cameraError}</p>
-      )}
-      {error && <p style={{ color: "red", fontSize: 13 }}>{error}</p>}
-
-      {!previewUrl ? (
-        <div style={{ display: "grid", gap: 8 }}>
-          {ghostUrl && (
-            <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14 }}>
-              <input
-                type="checkbox"
-                checked={showGhost}
-                onChange={(e) => setShowGhost(e.target.checked)}
-              />
-              Tampilkan panduan transparan foto Before (30%)
-            </label>
+          {!previewUrl && ghostUrl && showGhost && (
+            <img
+              src={ghostUrl}
+              alt="Ghost overlay before"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30"
+            />
           )}
 
-          <button
-            type="button"
-            onClick={handleSnap}
-            disabled={!cameraReady}
-            style={{ padding: "12px 16px", fontSize: 16 }}
-          >
-            Ambil Foto
-          </button>
-
-          <label
-            style={{
-              display: "block",
-              border: "1px solid #999",
-              padding: "10px 12px",
-              textAlign: "center",
-              cursor: "pointer",
-              fontSize: 14,
-            }}
-          >
-            Gunakan Kamera HP / Galeri
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              onChange={handleFallbackFile}
-              style={{ display: "none" }}
+          {previewUrl && (
+            <img
+              src={previewUrl}
+              alt="Preview hasil foto"
+              className="block h-full w-full object-cover"
             />
-          </label>
+          )}
         </div>
-      ) : (
-        <div style={{ display: "flex", gap: 8 }}>
-          <button
-            type="button"
-            onClick={handleRetake}
-            disabled={uploading}
-            style={{ flex: 1, padding: "12px 16px" }}
+
+        {cameraError && (
+          <p className="rounded-xl border border-yellow-300 bg-yellow-50 px-3.5 py-2.5 text-xs text-yellow-900">
+            {cameraError}
+          </p>
+        )}
+        {error && (
+          <p
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800"
           >
-            Foto Ulang
-          </button>
-          <button
-            type="button"
-            onClick={handleUpload}
-            disabled={uploading}
-            style={{ flex: 1, padding: "12px 16px", fontWeight: "bold" }}
-          >
-            {uploading ? "Mengompres & Upload..." : "Simpan Foto"}
-          </button>
-        </div>
-      )}
-    </main>
+            {error}
+          </p>
+        )}
+
+        {!previewUrl ? (
+          <div className="mt-auto grid gap-2.5 pb-3">
+            {ghostUrl && (
+              <label className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={showGhost}
+                  onChange={(e) => setShowGhost(e.target.checked)}
+                  className="h-5 w-5 rounded accent-emerald-800"
+                />
+                <span>Panduan transparan foto Before (30%)</span>
+              </label>
+            )}
+
+            <button
+              type="button"
+              onClick={handleSnap}
+              disabled={!cameraReady}
+              className="min-h-[52px] w-full cursor-pointer rounded-xl bg-emerald-800 px-4 text-base font-semibold text-white transition-colors hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Ambil Foto
+            </button>
+
+            <label className="flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100">
+              Gunakan Kamera HP / Galeri
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={handleFallbackFile}
+                className="hidden"
+              />
+            </label>
+          </div>
+        ) : (
+          <div className="mt-auto flex gap-2.5 pb-3">
+            <button
+              type="button"
+              onClick={handleRetake}
+              disabled={uploading}
+              className="min-h-[52px] flex-1 cursor-pointer rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100 disabled:opacity-60"
+            >
+              Foto Ulang
+            </button>
+            <button
+              type="button"
+              onClick={handleUpload}
+              disabled={uploading}
+              className="min-h-[52px] flex-1 cursor-pointer rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-900 disabled:cursor-wait disabled:opacity-60"
+            >
+              {uploading ? "Mengompres & Upload..." : "Simpan Foto"}
+            </button>
+          </div>
+        )}
+      </main>
+    </div>
   );
 }
 

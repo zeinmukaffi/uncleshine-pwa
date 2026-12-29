@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { BottomNav } from "../components/BottomNav";
+import { Skeleton } from "../components/Skeleton";
+import { Toast } from "../components/Toast";
 import { useAuth } from "../context/AuthContext";
 import { logoutUser } from "../services/authService";
 import { TREATMENT_OPTIONS } from "../services/orderService";
@@ -25,7 +27,7 @@ function SettingsPage() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [toast, setToast] = useState({ message: "", type: "info" });
   const [busyKey, setBusyKey] = useState("");
 
   // New user form
@@ -143,15 +145,19 @@ function SettingsPage() {
 
     setBusyKey(`user:${uid}`);
     setError("");
-    setNotice("");
 
     try {
       await updateUserProfile(uid, draft, user?.uid);
-      setNotice(`Profil user ${draft.name} (${uid}) berhasil diperbarui.`);
+      setToast({
+        message: `Profil ${draft.name} diperbarui`,
+        type: "success",
+      });
       await loadAll();
     } catch (err) {
       console.error(err);
-      setError(err.message || "Gagal memperbarui profil user.");
+      const msg = err.message || "Gagal memperbarui profil user.";
+      setError(msg);
+      setToast({ message: msg, type: "error" });
     } finally {
       setBusyKey("");
     }
@@ -161,7 +167,6 @@ function SettingsPage() {
     e.preventDefault();
     setBusyKey("user:new");
     setError("");
-    setNotice("");
 
     try {
       const createdUid = await addUserProfileByUid({
@@ -174,11 +179,16 @@ function SettingsPage() {
       setNewUserName("");
       setNewUserRole("staff");
       setNewUserActive(true);
-      setNotice(`Profil user baru (${createdUid}) berhasil ditambahkan.`);
+      setToast({
+        message: `Profil baru (${createdUid}) ditambahkan`,
+        type: "success",
+      });
       await loadAll();
     } catch (err) {
       console.error(err);
-      setError(err.message || "Gagal menambahkan profil user.");
+      const msg = err.message || "Gagal menambahkan profil user.";
+      setError(msg);
+      setToast({ message: msg, type: "error" });
     } finally {
       setBusyKey("");
     }
@@ -198,7 +208,6 @@ function SettingsPage() {
     e.preventDefault();
     setBusyKey("service:new");
     setError("");
-    setNotice("");
 
     try {
       await createService({
@@ -209,11 +218,13 @@ function SettingsPage() {
       setNewServiceName("");
       setNewServiceOrder(String(services.length + 1));
       setNewServiceActive(true);
-      setNotice("Layanan treatment baru berhasil ditambahkan.");
+      setToast({ message: "Layanan baru ditambahkan", type: "success" });
       await loadAll();
     } catch (err) {
       console.error(err);
-      setError(err.message || "Gagal menambahkan layanan.");
+      const msg = err.message || "Gagal menambahkan layanan.";
+      setError(msg);
+      setToast({ message: msg, type: "error" });
     } finally {
       setBusyKey("");
     }
@@ -225,7 +236,6 @@ function SettingsPage() {
 
     setBusyKey(`service:${id}`);
     setError("");
-    setNotice("");
 
     try {
       await updateService(id, {
@@ -233,11 +243,13 @@ function SettingsPage() {
         sortOrder: Number(draft.sortOrder || 0),
         active: draft.active,
       });
-      setNotice(`Layanan "${draft.name}" berhasil diperbarui.`);
+      setToast({ message: `Layanan "${draft.name}" disimpan`, type: "success" });
       await loadAll();
     } catch (err) {
       console.error(err);
-      setError(err.message || "Gagal memperbarui layanan.");
+      const msg = err.message || "Gagal memperbarui layanan.";
+      setError(msg);
+      setToast({ message: msg, type: "error" });
     } finally {
       setBusyKey("");
     }
@@ -248,460 +260,392 @@ function SettingsPage() {
 
     setBusyKey(`service-del:${item.id}`);
     setError("");
-    setNotice("");
 
     try {
       await deleteService(item.id);
-      setNotice(`Layanan "${item.name}" telah dihapus.`);
+      setToast({ message: `Layanan "${item.name}" dihapus`, type: "info" });
       await loadAll();
     } catch (err) {
       console.error(err);
-      setError(err.message || "Gagal menghapus layanan.");
+      const msg = err.message || "Gagal menghapus layanan.";
+      setError(msg);
+      setToast({ message: msg, type: "error" });
     } finally {
       setBusyKey("");
     }
   }
 
   return (
-    <main
-      style={{
-        padding: 20,
-        fontFamily: "sans-serif",
-        maxWidth: 900,
-        margin: "0 auto",
-        textAlign: "left",
-        background: "#ffffff",
-        color: "#0f172a",
-      }}
-    >
-      <header
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          flexWrap: "wrap",
-          gap: 12,
-          marginBottom: 16,
-          paddingBottom: 12,
-          borderBottom: "1px solid #e2e8f0",
-        }}
-      >
-        <div>
-          <h1 style={{ margin: "0 0 4px", fontSize: 24, color: "#0f172a" }}>
-            Pengaturan (Owner)
-          </h1>
-          <p style={{ margin: 0, fontSize: 14, color: "#475569" }}>
-            Halo, {profile?.name} ({role})
-          </p>
-        </div>
+    <div className="app-shell bg-slate-50">
+      <header className="safe-top sticky top-0 z-30 border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3">
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-bold text-slate-900">
+              Pengaturan
+            </h1>
+            <p className="truncate text-xs text-slate-500">
+              {profile?.name} · <span className="capitalize">{role}</span>
+            </p>
+          </div>
 
-        <nav
-          style={{
-            display: "flex",
-            gap: 12,
-            flexWrap: "wrap",
-            alignItems: "center",
-            fontSize: 14,
-          }}
-        >
-          <Link to="/dashboard">Dashboard</Link>
-          <Link to="/gallery">Galeri</Link>
-          <Link to="/orders">Antrean Order</Link>
-          <button type="button" onClick={logoutUser}>
+          <button
+            type="button"
+            onClick={logoutUser}
+            className="min-h-[48px] shrink-0 cursor-pointer rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
             Logout
           </button>
-        </nav>
+        </div>
       </header>
 
-      {error && (
-        <p style={{ color: "#b91c1c", marginBottom: 12, fontSize: 14 }}>
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p style={{ color: "#166534", marginBottom: 12, fontSize: 14 }}>
-          {notice}
-        </p>
-      )}
+      <main className="mx-auto max-w-4xl px-4 py-4">
+        {error && (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          >
+            {error}
+          </div>
+        )}
 
-      {loading ? (
-        <p>Memuat pengaturan...</p>
-      ) : (
-        <div style={{ display: "grid", gap: 28 }}>
-          {/* USERS MANAGEMENT */}
-          <section>
-            <h2 style={{ fontSize: 18, margin: "0 0 8px", color: "#0f172a" }}>
-              Manajemen User
-            </h2>
-            <p
-              style={{
-                fontSize: 13,
-                color: "#475569",
-                background: "#f8fafc",
-                border: "1px solid #e2e8f0",
-                borderRadius: 6,
-                padding: 10,
-                marginBottom: 12,
-              }}
-            >
-              Untuk menambah akun login baru: buat user terlebih dahulu di{" "}
-              <strong>Firebase Console → Authentication → Users → Add user</strong>,
-              lalu salin <strong>User UID</strong> dan daftarkan profilnya di form
-              bawah ini (akun email/password tidak dibuat dari client agar sesi
-              owner tidak keluar).
-            </p>
-
-            <form
-              onSubmit={handleAddUser}
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
-                gap: 8,
-                padding: 12,
-                border: "1px solid #cbd5e1",
-                borderRadius: 6,
-                marginBottom: 16,
-                alignItems: "end",
-              }}
-            >
-              <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-                Auth UID *
-                <input
-                  type="text"
-                  placeholder="Salin UID dari Firebase Console"
-                  value={newUid}
-                  onChange={(e) => setNewUid(e.target.value)}
-                  required
-                />
-              </label>
-
-              <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-                Nama *
-                <input
-                  type="text"
-                  placeholder="Misal: Budi"
-                  value={newUserName}
-                  onChange={(e) => setNewUserName(e.target.value)}
-                  required
-                />
-              </label>
-
-              <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-                Role
-                <select
-                  value={newUserRole}
-                  onChange={(e) => setNewUserRole(e.target.value)}
-                >
-                  {VALID_ROLES.map((r) => (
-                    <option key={r} value={r}>
-                      {ROLE_LABELS[r]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label
-                style={{
-                  display: "flex",
-                  gap: 6,
-                  alignItems: "center",
-                  fontSize: 13,
-                  paddingBottom: 4,
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={newUserActive}
-                  onChange={(e) => setNewUserActive(e.target.checked)}
-                />
-                Aktif
-              </label>
-
-              <button type="submit" disabled={busyKey === "user:new"}>
-                {busyKey === "user:new" ? "Menambahkan..." : "+ Tambah Profil"}
-              </button>
-            </form>
-
-            <div style={{ display: "grid", gap: 10 }}>
-              {users.map((item) => {
-                const draft = userDrafts[item.uid] || {
-                  name: item.name || "",
-                  role: item.role || "staff",
-                  active: item.active !== false,
-                };
-                const isSelf = item.uid === user?.uid;
-                const isBusy = busyKey === `user:${item.uid}`;
-
-                return (
-                  <div
-                    key={item.uid}
-                    style={{
-                      border: "1px solid #cbd5e1",
-                      borderRadius: 6,
-                      padding: 10,
-                      display: "grid",
-                      gap: 8,
-                    }}
-                  >
-                    <div style={{ fontSize: 12, color: "#475569" }}>
-                      UID: <code>{item.uid}</code>{" "}
-                      {isSelf && (
-                        <strong style={{ color: "#166534" }}>(Akun Anda)</strong>
-                      )}
-                    </div>
-
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-                        gap: 8,
-                        alignItems: "end",
-                      }}
-                    >
-                      <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-                        Nama
-                        <input
-                          type="text"
-                          value={draft.name}
-                          onChange={(e) =>
-                            handleUserDraftChange(item.uid, "name", e.target.value)
-                          }
-                        />
-                      </label>
-
-                      <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-                        Role
-                        <select
-                          value={draft.role}
-                          disabled={isSelf}
-                          onChange={(e) =>
-                            handleUserDraftChange(item.uid, "role", e.target.value)
-                          }
-                        >
-                          {VALID_ROLES.map((r) => (
-                            <option key={r} value={r}>
-                              {ROLE_LABELS[r]}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-
-                      <label
-                        style={{
-                          display: "flex",
-                          gap: 6,
-                          alignItems: "center",
-                          fontSize: 13,
-                          paddingBottom: 4,
-                        }}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={draft.active}
-                          disabled={isSelf}
-                          onChange={(e) =>
-                            handleUserDraftChange(
-                              item.uid,
-                              "active",
-                              e.target.checked
-                            )
-                          }
-                        />
-                        Aktif
-                      </label>
-
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handleSaveUser(item.uid)}
-                      >
-                        {isBusy ? "Menyimpan..." : "Simpan"}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* SERVICES CRUD */}
-          <section>
-            <h2 style={{ fontSize: 18, margin: "0 0 8px", color: "#0f172a" }}>
-              Manajemen Layanan / Treatment
-            </h2>
-
-            {services.length === 0 && (
-              <p
-                style={{
-                  fontSize: 13,
-                  background: "#fef9c3",
-                  color: "#854d0e",
-                  border: "1px solid #fde047",
-                  borderRadius: 6,
-                  padding: 10,
-                  marginBottom: 12,
-                }}
-              >
-                Koleksi <code>services</code> masih kosong. Form Input Nota saat
-                ini memakai daftar bawaan:{" "}
-                <strong>{TREATMENT_OPTIONS.join(", ")}</strong>. Tambahkan layanan
-                di bawah untuk mulai mengatur daftar treatment secara dinamis.
+        {loading ? (
+          <div className="grid gap-4">
+            <Skeleton className="h-56 w-full rounded-2xl" />
+            <Skeleton className="h-56 w-full rounded-2xl" />
+          </div>
+        ) : (
+          <div className="grid gap-6">
+            {/* USERS MANAGEMENT */}
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+              <h2 className="text-base font-bold text-slate-900">
+                Manajemen User
+              </h2>
+              <p className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
+                Untuk menambah akun login baru: buat user terlebih dahulu di{" "}
+                <strong className="text-slate-900">
+                  Firebase Console → Authentication → Users → Add user
+                </strong>
+                , lalu salin <strong className="text-slate-900">User UID</strong>{" "}
+                dan daftarkan profilnya di form bawah ini (tanpa memanggil
+                pendaftaran dari client agar sesi owner tidak keluar).
               </p>
-            )}
 
-            <form
-              onSubmit={handleAddService}
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-                gap: 8,
-                padding: 12,
-                border: "1px solid #cbd5e1",
-                borderRadius: 6,
-                marginBottom: 16,
-                alignItems: "end",
-              }}
-            >
-              <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-                Nama Layanan *
-                <input
-                  type="text"
-                  placeholder="Misal: Unyellowing"
-                  value={newServiceName}
-                  onChange={(e) => setNewServiceName(e.target.value)}
-                  required
-                />
-              </label>
-
-              <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-                Urutan (sortOrder)
-                <input
-                  type="number"
-                  value={newServiceOrder}
-                  onChange={(e) => setNewServiceOrder(e.target.value)}
-                />
-              </label>
-
-              <label
-                style={{
-                  display: "flex",
-                  gap: 6,
-                  alignItems: "center",
-                  fontSize: 13,
-                  paddingBottom: 4,
-                }}
+              <form
+                onSubmit={handleAddUser}
+                className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:grid-cols-2 lg:grid-cols-5 lg:items-end"
               >
-                <input
-                  type="checkbox"
-                  checked={newServiceActive}
-                  onChange={(e) => setNewServiceActive(e.target.checked)}
-                />
-                Aktif
-              </label>
+                <label className="grid gap-1 text-xs font-medium text-slate-700">
+                  Auth UID *
+                  <input
+                    type="text"
+                    placeholder="Salin UID"
+                    value={newUid}
+                    onChange={(e) => setNewUid(e.target.value)}
+                    required
+                    className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none"
+                  />
+                </label>
 
-              <button type="submit" disabled={busyKey === "service:new"}>
-                {busyKey === "service:new" ? "Menambahkan..." : "+ Tambah Layanan"}
-              </button>
-            </form>
+                <label className="grid gap-1 text-xs font-medium text-slate-700">
+                  Nama *
+                  <input
+                    type="text"
+                    placeholder="Misal: Budi"
+                    value={newUserName}
+                    onChange={(e) => setNewUserName(e.target.value)}
+                    required
+                    className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none"
+                  />
+                </label>
 
-            {services.length > 0 && (
-              <div style={{ display: "grid", gap: 10 }}>
-                {services.map((item) => {
-                  const draft = serviceDrafts[item.id] || {
+                <label className="grid gap-1 text-xs font-medium text-slate-700">
+                  Role
+                  <select
+                    value={newUserRole}
+                    onChange={(e) => setNewUserRole(e.target.value)}
+                    className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none"
+                  >
+                    {VALID_ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {ROLE_LABELS[r]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="flex min-h-[48px] cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={newUserActive}
+                    onChange={(e) => setNewUserActive(e.target.checked)}
+                    className="h-5 w-5 rounded accent-emerald-800"
+                  />
+                  <span>Aktif</span>
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={busyKey === "user:new"}
+                  className="min-h-[48px] w-full cursor-pointer rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900 disabled:opacity-60"
+                >
+                  {busyKey === "user:new" ? "Menyimpan..." : "+ Tambah"}
+                </button>
+              </form>
+
+              <div className="mt-4 grid gap-3">
+                {users.map((item) => {
+                  const draft = userDrafts[item.uid] || {
                     name: item.name || "",
-                    sortOrder: String(item.sortOrder ?? 0),
+                    role: item.role || "staff",
                     active: item.active !== false,
                   };
-                  const saveBusy = busyKey === `service:${item.id}`;
-                  const delBusy = busyKey === `service-del:${item.id}`;
+                  const isSelf = item.uid === user?.uid;
+                  const isBusy = busyKey === `user:${item.uid}`;
 
                   return (
                     <div
-                      key={item.id}
-                      style={{
-                        border: "1px solid #cbd5e1",
-                        borderRadius: 6,
-                        padding: 10,
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-                        gap: 8,
-                        alignItems: "end",
-                      }}
+                      key={item.uid}
+                      className="rounded-xl border border-slate-200 bg-white p-3.5"
                     >
-                      <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-                        Nama Layanan
-                        <input
-                          type="text"
-                          value={draft.name}
-                          onChange={(e) =>
-                            handleServiceDraftChange(item.id, "name", e.target.value)
-                          }
-                        />
-                      </label>
+                      <div className="mb-2.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                        <span className="font-mono text-slate-700">
+                          {item.uid}
+                        </span>
+                        {isSelf && (
+                          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-900">
+                            Akun Anda
+                          </span>
+                        )}
+                        {!draft.active && (
+                          <span className="rounded-full border border-yellow-300 bg-yellow-50 px-2 py-0.5 text-[11px] font-semibold text-yellow-900">
+                            Nonaktif
+                          </span>
+                        )}
+                      </div>
 
-                      <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-                        Urutan
-                        <input
-                          type="number"
-                          value={draft.sortOrder}
-                          onChange={(e) =>
-                            handleServiceDraftChange(
-                              item.id,
-                              "sortOrder",
-                              e.target.value
-                            )
-                          }
-                        />
-                      </label>
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+                        <label className="grid gap-1 text-xs font-medium text-slate-600">
+                          Nama
+                          <input
+                            type="text"
+                            value={draft.name}
+                            onChange={(e) =>
+                              handleUserDraftChange(item.uid, "name", e.target.value)
+                            }
+                            className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none"
+                          />
+                        </label>
 
-                      <label
-                        style={{
-                          display: "flex",
-                          gap: 6,
-                          alignItems: "center",
-                          fontSize: 13,
-                          paddingBottom: 4,
-                        }}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={draft.active}
-                          onChange={(e) =>
-                            handleServiceDraftChange(
-                              item.id,
-                              "active",
-                              e.target.checked
-                            )
-                          }
-                        />
-                        Aktif
-                      </label>
+                        <label className="grid gap-1 text-xs font-medium text-slate-600">
+                          Role
+                          <select
+                            value={draft.role}
+                            disabled={isSelf}
+                            onChange={(e) =>
+                              handleUserDraftChange(item.uid, "role", e.target.value)
+                            }
+                            className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
+                          >
+                            {VALID_ROLES.map((r) => (
+                              <option key={r} value={r}>
+                                {ROLE_LABELS[r]}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
 
-                      <div style={{ display: "flex", gap: 6 }}>
+                        <label className="flex min-h-[48px] cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-800">
+                          <input
+                            type="checkbox"
+                            checked={draft.active}
+                            disabled={isSelf}
+                            onChange={(e) =>
+                              handleUserDraftChange(
+                                item.uid,
+                                "active",
+                                e.target.checked
+                              )
+                            }
+                            className="h-5 w-5 rounded accent-emerald-800 disabled:opacity-50"
+                          />
+                          <span>Aktif</span>
+                        </label>
+
                         <button
                           type="button"
-                          disabled={saveBusy}
-                          onClick={() => handleSaveService(item.id)}
+                          disabled={isBusy}
+                          onClick={() => handleSaveUser(item.uid)}
+                          className="min-h-[48px] w-full cursor-pointer rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
                         >
-                          {saveBusy ? "Menyimpan..." : "Simpan"}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={delBusy}
-                          onClick={() => handleDeleteService(item)}
-                        >
-                          {delBusy ? "Menghapus..." : "Hapus"}
+                          {isBusy ? "Menyimpan..." : "Simpan"}
                         </button>
                       </div>
                     </div>
                   );
                 })}
               </div>
-            )}
-          </section>
-        </div>
-      )}
-    </main>
+            </section>
+
+            {/* SERVICES CRUD */}
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+              <h2 className="text-base font-bold text-slate-900">
+                Manajemen Layanan / Treatment
+              </h2>
+
+              {services.length === 0 && (
+                <p className="mt-2 rounded-xl border border-yellow-300 bg-yellow-50 p-3 text-xs leading-relaxed text-yellow-900">
+                  Koleksi <code className="font-mono font-semibold">services</code>{" "}
+                  masih kosong. Form Input Nota memakai daftar bawaan:{" "}
+                  <strong>{TREATMENT_OPTIONS.join(", ")}</strong>. Tambahkan
+                  layanan di bawah untuk mengatur daftar treatment secara dinamis.
+                </p>
+              )}
+
+              <form
+                onSubmit={handleAddService}
+                className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
+              >
+                <label className="grid gap-1 text-xs font-medium text-slate-700">
+                  Nama Layanan *
+                  <input
+                    type="text"
+                    placeholder="Misal: Unyellowing"
+                    value={newServiceName}
+                    onChange={(e) => setNewServiceName(e.target.value)}
+                    required
+                    className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none"
+                  />
+                </label>
+
+                <label className="grid gap-1 text-xs font-medium text-slate-700">
+                  Urutan (sortOrder)
+                  <input
+                    type="number"
+                    value={newServiceOrder}
+                    onChange={(e) => setNewServiceOrder(e.target.value)}
+                    className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none"
+                  />
+                </label>
+
+                <label className="flex min-h-[48px] cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={newServiceActive}
+                    onChange={(e) => setNewServiceActive(e.target.checked)}
+                    className="h-5 w-5 rounded accent-emerald-800"
+                  />
+                  <span>Aktif</span>
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={busyKey === "service:new"}
+                  className="min-h-[48px] w-full cursor-pointer rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900 disabled:opacity-60"
+                >
+                  {busyKey === "service:new" ? "Menyimpan..." : "+ Tambah"}
+                </button>
+              </form>
+
+              {services.length > 0 && (
+                <div className="mt-4 grid gap-3">
+                  {services.map((item) => {
+                    const draft = serviceDrafts[item.id] || {
+                      name: item.name || "",
+                      sortOrder: String(item.sortOrder ?? 0),
+                      active: item.active !== false,
+                    };
+                    const saveBusy = busyKey === `service:${item.id}`;
+                    const delBusy = busyKey === `service-del:${item.id}`;
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="grid grid-cols-1 gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
+                      >
+                        <label className="grid gap-1 text-xs font-medium text-slate-600">
+                          Nama Layanan
+                          <input
+                            type="text"
+                            value={draft.name}
+                            onChange={(e) =>
+                              handleServiceDraftChange(
+                                item.id,
+                                "name",
+                                e.target.value
+                              )
+                            }
+                            className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none"
+                          />
+                        </label>
+
+                        <label className="grid gap-1 text-xs font-medium text-slate-600">
+                          Urutan
+                          <input
+                            type="number"
+                            value={draft.sortOrder}
+                            onChange={(e) =>
+                              handleServiceDraftChange(
+                                item.id,
+                                "sortOrder",
+                                e.target.value
+                              )
+                            }
+                            className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none"
+                          />
+                        </label>
+
+                        <label className="flex min-h-[48px] cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-800">
+                          <input
+                            type="checkbox"
+                            checked={draft.active}
+                            onChange={(e) =>
+                              handleServiceDraftChange(
+                                item.id,
+                                "active",
+                                e.target.checked
+                              )
+                            }
+                            className="h-5 w-5 rounded accent-emerald-800"
+                          />
+                          <span>Aktif</span>
+                        </label>
+
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            disabled={saveBusy}
+                            onClick={() => handleSaveService(item.id)}
+                            className="min-h-[48px] flex-1 cursor-pointer rounded-xl bg-slate-900 px-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                          >
+                            {saveBusy ? "..." : "Simpan"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={delBusy}
+                            onClick={() => handleDeleteService(item)}
+                            className="min-h-[48px] cursor-pointer rounded-xl border border-red-200 bg-red-50 px-3.5 text-sm font-semibold text-red-700 hover:bg-red-100 disabled:opacity-60"
+                          >
+                            {delBusy ? "..." : "Hapus"}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+      </main>
+
+      <Toast
+        message={toast.message}
+        type={toast.type}
+        onClose={() => setToast({ message: "", type: "info" })}
+      />
+
+      <BottomNav />
+    </div>
   );
 }
 

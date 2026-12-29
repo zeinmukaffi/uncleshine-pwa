@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { BottomNav } from "../components/BottomNav";
+import { EmptyState } from "../components/EmptyState";
+import { GalleryCardSkeleton } from "../components/Skeleton";
+import { Toast } from "../components/Toast";
 import { useAuth } from "../context/AuthContext";
 import { logoutUser } from "../services/authService";
 import {
@@ -36,7 +40,7 @@ function GalleryPage() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [toast, setToast] = useState({ message: "", type: "info" });
 
   // Client-side filters
   const [statusFilter, setStatusFilter] = useState("all");
@@ -196,7 +200,6 @@ function GalleryPage() {
     const busyKey = `status:${orderId}`;
     setBusy(busyKey, true);
     setError("");
-    setNotice("");
 
     try {
       await updateContentStatus(orderId, nextStatus);
@@ -205,12 +208,15 @@ function GalleryPage() {
           item.id === orderId ? { ...item, contentStatus: nextStatus } : item
         )
       );
-      setNotice(
-        `Status konten ${orderId} diubah menjadi "${CONTENT_STATUS_LABELS[nextStatus]}".`
-      );
+      setToast({
+        message: `Status konten ${orderId}: ${CONTENT_STATUS_LABELS[nextStatus]}`,
+        type: "success",
+      });
     } catch (err) {
       console.error(err);
-      setError(err.message || "Gagal memperbarui status konten.");
+      const msg = err.message || "Gagal memperbarui status konten.";
+      setError(msg);
+      setToast({ message: msg, type: "error" });
     } finally {
       setBusy(busyKey, false);
     }
@@ -222,7 +228,6 @@ function GalleryPage() {
     const nextValue = !order.isFeatured;
     setBusy(busyKey, true);
     setError("");
-    setNotice("");
 
     try {
       await updateOwnerGalleryFields(order.id, { isFeatured: nextValue });
@@ -231,14 +236,17 @@ function GalleryPage() {
           item.id === order.id ? { ...item, isFeatured: nextValue } : item
         )
       );
-      setNotice(
-        nextValue
-          ? `${order.id} ditandai sebagai Featured.`
-          : `${order.id} dihapus dari Featured.`
-      );
+      setToast({
+        message: nextValue
+          ? `${order.id} ditandai Featured`
+          : `${order.id} dihapus dari Featured`,
+        type: "success",
+      });
     } catch (err) {
       console.error(err);
-      setError(err.message || "Gagal memperbarui status featured.");
+      const msg = err.message || "Gagal memperbarui status featured.";
+      setError(msg);
+      setToast({ message: msg, type: "error" });
     } finally {
       setBusy(busyKey, false);
     }
@@ -250,7 +258,6 @@ function GalleryPage() {
     const draft = ownerNoteDrafts[order.id] ?? "";
     setBusy(busyKey, true);
     setError("");
-    setNotice("");
 
     try {
       await updateOwnerGalleryFields(order.id, { ownerNote: draft });
@@ -261,10 +268,15 @@ function GalleryPage() {
         )
       );
       setOwnerNoteDrafts((prev) => ({ ...prev, [order.id]: cleaned }));
-      setNotice(`Catatan owner untuk ${order.id} disimpan.`);
+      setToast({
+        message: `Catatan owner ${order.id} disimpan`,
+        type: "success",
+      });
     } catch (err) {
       console.error(err);
-      setError(err.message || "Gagal menyimpan catatan owner.");
+      const msg = err.message || "Gagal menyimpan catatan owner.";
+      setError(msg);
+      setToast({ message: msg, type: "error" });
     } finally {
       setBusy(busyKey, false);
     }
@@ -274,14 +286,15 @@ function GalleryPage() {
     const busyKey = `dl:${order.id}:${stage}:${slot}`;
     setBusy(busyKey, true);
     setError("");
-    setNotice("");
 
     try {
       const filename = await downloadSinglePhoto(order, stage, slot, photo);
-      setNotice(`Mengunduh ${filename}`);
+      setToast({ message: `Mengunduh ${filename}`, type: "info" });
     } catch (err) {
       console.error(err);
-      setError(err.message || "Gagal mengunduh foto.");
+      const msg = err.message || "Gagal mengunduh foto.";
+      setError(msg);
+      setToast({ message: msg, type: "error" });
     } finally {
       setBusy(busyKey, false);
     }
@@ -291,18 +304,20 @@ function GalleryPage() {
     const busyKey = `zip:${order.id}`;
     setBusy(busyKey, true);
     setError("");
-    setNotice("");
 
     try {
       const res = await downloadOrderPhotosZip(order);
       const failSuffix =
-        res.failedCount > 0 ? ` (${res.failedCount} foto gagal)` : "";
-      setNotice(
-        `ZIP siap: ${res.filename} (${res.addedCount} foto${failSuffix}).`
-      );
+        res.failedCount > 0 ? ` (${res.failedCount} gagal)` : "";
+      setToast({
+        message: `ZIP siap: ${res.addedCount} foto${failSuffix}`,
+        type: "success",
+      });
     } catch (err) {
       console.error(err);
-      setError(err.message || "Gagal membuat file ZIP.");
+      const msg = err.message || "Gagal membuat file ZIP.";
+      setError(msg);
+      setToast({ message: msg, type: "error" });
     } finally {
       setBusy(busyKey, false);
     }
@@ -316,596 +331,422 @@ function GalleryPage() {
   }
 
   return (
-    <main
-      style={{
-        padding: 20,
-        fontFamily: "sans-serif",
-        maxWidth: 960,
-        margin: "0 auto",
-        textAlign: "left",
-        background: "#ffffff",
-        color: "#0f172a",
-      }}
-    >
-      <header
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          flexWrap: "wrap",
-          gap: 12,
-          marginBottom: 16,
-          paddingBottom: 12,
-          borderBottom: "1px solid #e2e8f0",
-        }}
-      >
-        <div>
-          <h1 style={{ margin: "0 0 4px", fontSize: 24, color: "#0f172a" }}>
-            Galeri Konten
-          </h1>
-          <p style={{ margin: 0, fontSize: 14, color: "#475569" }}>
-            Halo, {profile?.name} ({role})
-          </p>
-        </div>
+    <div className="app-shell bg-slate-50">
+      <header className="safe-top sticky top-0 z-30 border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-bold text-slate-900">
+              Galeri Konten
+            </h1>
+            <p className="truncate text-xs text-slate-500">
+              {profile?.name} · <span className="capitalize">{role}</span>
+            </p>
+          </div>
 
-        <nav
-          style={{
-            display: "flex",
-            gap: 12,
-            flexWrap: "wrap",
-            alignItems: "center",
-            fontSize: 14,
-          }}
-        >
-          <Link to="/orders">Antrean Order</Link>
-          {isOwner && <Link to="/dashboard">Dashboard</Link>}
-          {isOwner && <Link to="/settings">Settings</Link>}
-          <button type="button" onClick={loadInitial} disabled={loading}>
-            Refresh
-          </button>
-          <button type="button" onClick={logoutUser}>
-            Logout
-          </button>
-        </nav>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={loadInitial}
+              disabled={loading}
+              className="min-h-[48px] cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            >
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={logoutUser}
+              className="min-h-[48px] cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Logout
+            </button>
+          </div>
+        </div>
       </header>
 
-      <section
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
-          gap: 10,
-          padding: 12,
-          background: "#f8fafc",
-          border: "1px solid #e2e8f0",
-          borderRadius: 6,
-          marginBottom: 16,
-        }}
-      >
-        <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-          Status Konten
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+      <main className="mx-auto max-w-5xl px-4 py-4">
+        {/* Filters */}
+        <section
+          aria-label="Filter galeri"
+          className="mb-4 grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-5"
+        >
+          <label className="grid gap-1 text-xs font-medium text-slate-600">
+            Status Konten
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none"
+            >
+              <option value="all">Semua Status</option>
+              {CONTENT_STATUS_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {CONTENT_STATUS_LABELS[opt]}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="grid gap-1 text-xs font-medium text-slate-600">
+            Treatment
+            <select
+              value={treatmentFilter}
+              onChange={(e) => setTreatmentFilter(e.target.value)}
+              className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none"
+            >
+              <option value="all">Semua Treatment</option>
+              {treatmentOptions.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="grid gap-1 text-xs font-medium text-slate-600">
+            Izin Konten
+            <select
+              value={allowContentFilter}
+              onChange={(e) => setAllowContentFilter(e.target.value)}
+              className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none"
+            >
+              <option value="all">Semua</option>
+              <option value="yes">Diizinkan</option>
+              <option value="no">Tidak Diizinkan</option>
+            </select>
+          </label>
+
+          <label className="grid gap-1 text-xs font-medium text-slate-600">
+            Cari Brand / Model
+            <input
+              type="text"
+              placeholder="Misal: New Balance"
+              value={brandSearch}
+              onChange={(e) => setBrandSearch(e.target.value)}
+              className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none"
+            />
+          </label>
+
+          <div className="flex items-end">
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="min-h-[48px] w-full cursor-pointer rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100"
+            >
+              Reset Filter
+            </button>
+          </div>
+        </section>
+
+        {error && (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
           >
-            <option value="all">Semua Status</option>
-            {CONTENT_STATUS_OPTIONS.map((opt) => (
-              <option key={opt} value={opt}>
-                {CONTENT_STATUS_LABELS[opt]}
-              </option>
-            ))}
-          </select>
-        </label>
+            {error}
+          </div>
+        )}
 
-        <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-          Treatment
-          <select
-            value={treatmentFilter}
-            onChange={(e) => setTreatmentFilter(e.target.value)}
-          >
-            <option value="all">Semua Treatment</option>
-            {treatmentOptions.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-          Izin Konten
-          <select
-            value={allowContentFilter}
-            onChange={(e) => setAllowContentFilter(e.target.value)}
-          >
-            <option value="all">Semua</option>
-            <option value="yes">Diizinkan</option>
-            <option value="no">Tidak Diizinkan</option>
-          </select>
-        </label>
-
-        <label style={{ display: "grid", gap: 4, fontSize: 13 }}>
-          Cari Brand / Model
-          <input
-            type="text"
-            placeholder="Misal: New Balance"
-            value={brandSearch}
-            onChange={(e) => setBrandSearch(e.target.value)}
-          />
-        </label>
-
-        <div style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
-          <button type="button" onClick={handleResetFilters}>
-            Reset Filter
-          </button>
-        </div>
-      </section>
-
-      {error && (
-        <p style={{ color: "#b91c1c", marginBottom: 12, fontSize: 14 }}>
-          {error}
+        <p className="mb-3 text-xs font-medium text-slate-500">
+          Menampilkan {filteredOrders.length} dari {orders.length} order termuat
         </p>
-      )}
-      {notice && (
-        <p style={{ color: "#166534", marginBottom: 12, fontSize: 14 }}>
-          {notice}
-        </p>
-      )}
 
-      <p style={{ fontSize: 13, color: "#475569", marginBottom: 12 }}>
-        Menampilkan {filteredOrders.length} dari {orders.length} order termuat.
-      </p>
-
-      {loading ? (
-        <p>Memuat galeri...</p>
-      ) : filteredOrders.length === 0 ? (
-        <p style={{ color: "#475569" }}>
-          Tidak ada order yang cocok dengan filter saat ini.
-        </p>
-      ) : (
-        <div style={{ display: "grid", gap: 16 }}>
-          {filteredOrders.map((order) => {
-            const beforeMain = order.photos?.before?.samping;
-            const afterMain = order.photos?.after?.samping;
-            const allPhotos = getOrderPhotosList(order);
-            const currentContentStatus = order.contentStatus || "unreviewed";
-            const statusBusy = Boolean(busyMap[`status:${order.id}`]);
-            const featuredBusy = Boolean(busyMap[`featured:${order.id}`]);
-            const noteBusy = Boolean(busyMap[`note:${order.id}`]);
-            const zipBusy = Boolean(busyMap[`zip:${order.id}`]);
-
-            return (
-              <article
-                key={order.id}
-                style={{
-                  border: "1px solid #cbd5e1",
-                  borderRadius: 8,
-                  padding: 14,
-                  background: "#ffffff",
-                }}
+        {loading ? (
+          <GalleryCardSkeleton count={2} />
+        ) : filteredOrders.length === 0 ? (
+          <EmptyState
+            title="Tidak ada order yang cocok"
+            description="Coba ubah atau reset filter untuk melihat order lain yang sudah dimuat."
+            action={
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="min-h-[48px] cursor-pointer rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
               >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    flexWrap: "wrap",
-                    gap: 8,
-                    marginBottom: 10,
-                  }}
+                Reset Filter
+              </button>
+            }
+          />
+        ) : (
+          <div className="grid gap-4">
+            {filteredOrders.map((order) => {
+              const beforeMain = order.photos?.before?.samping;
+              const afterMain = order.photos?.after?.samping;
+              const allPhotos = getOrderPhotosList(order);
+              const currentContentStatus = order.contentStatus || "unreviewed";
+              const statusBusy = Boolean(busyMap[`status:${order.id}`]);
+              const featuredBusy = Boolean(busyMap[`featured:${order.id}`]);
+              const noteBusy = Boolean(busyMap[`note:${order.id}`]);
+              const zipBusy = Boolean(busyMap[`zip:${order.id}`]);
+
+              return (
+                <article
+                  key={order.id}
+                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5"
                 >
-                  <div>
-                    <div style={{ fontWeight: "bold", fontSize: 16 }}>
-                      <Link to={`/orders/${order.id}`}>
+                  <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <Link
+                        to={`/orders/${order.id}`}
+                        className="text-base font-bold text-slate-900 hover:text-emerald-800 hover:underline"
+                      >
                         Nota {order.notaNumber} — {order.brandModel}
                       </Link>
+                      <p className="mt-0.5 text-xs text-slate-500">
+                        {order.id} · {formatDate(order.createdAt)} ·{" "}
+                        {ORDER_STATUS_LABELS[order.status] || order.status}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-700">
+                        Treatment: {(order.treatments || []).join(", ") || "-"}
+                        {order.color ? ` · Warna: ${order.color}` : ""}
+                      </p>
                     </div>
-                    <div style={{ fontSize: 12, color: "#475569" }}>
-                      {order.id} · {formatDate(order.createdAt)} · Status:{" "}
-                      {ORDER_STATUS_LABELS[order.status] || order.status}
-                    </div>
-                    <div style={{ fontSize: 13, marginTop: 2 }}>
-                      Treatment: {(order.treatments || []).join(", ") || "-"}
-                      {order.color ? ` · Warna: ${order.color}` : ""}
-                    </div>
-                  </div>
 
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: 6,
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                    }}
-                  >
-                    {order.allowContent === false ? (
-                      <span
-                        style={{
-                          fontSize: 12,
-                          padding: "3px 8px",
-                          borderRadius: 4,
-                          background: "#fef9c3",
-                          color: "#854d0e",
-                          border: "1px solid #fde047",
-                        }}
-                      >
-                        Tidak Izin Konten
-                      </span>
-                    ) : (
-                      <span
-                        style={{
-                          fontSize: 12,
-                          padding: "3px 8px",
-                          borderRadius: 4,
-                          background: "#dcfce7",
-                          color: "#166534",
-                          border: "1px solid #86efac",
-                        }}
-                      >
-                        Izin Konten
-                      </span>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {order.allowContent === false ? (
+                        <span className="rounded-full border border-yellow-300 bg-yellow-50 px-2.5 py-1 text-[11px] font-semibold text-yellow-900">
+                          Tidak Izin Konten
+                        </span>
+                      ) : (
+                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-900">
+                          Izin Konten
+                        </span>
+                      )}
 
-                    {order.isFeatured && (
-                      <span
-                        style={{
-                          fontSize: 12,
-                          padding: "3px 8px",
-                          borderRadius: 4,
-                          background: "#166534",
-                          color: "#ffffff",
-                        }}
-                      >
-                        Featured
-                      </span>
-                    )}
+                      {order.isFeatured && (
+                        <span className="rounded-full bg-emerald-800 px-2.5 py-1 text-[11px] font-semibold text-white">
+                          Featured
+                        </span>
+                      )}
 
-                    <button
-                      type="button"
-                      onClick={() => handleDownloadZip(order)}
-                      disabled={zipBusy || allPhotos.length === 0}
-                    >
-                      {zipBusy
-                        ? "Membuat ZIP..."
-                        : `Download ZIP (${allPhotos.length})`}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Side-by-side Before / After comparison */}
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                    gap: 10,
-                    marginBottom: 12,
-                  }}
-                >
-                  <figure style={{ margin: 0 }}>
-                    <figcaption
-                      style={{
-                        fontSize: 12,
-                        fontWeight: "bold",
-                        marginBottom: 4,
-                      }}
-                    >
-                      Before (Samping)
-                    </figcaption>
-                    {beforeMain?.url ? (
-                      <div>
-                        <img
-                          src={beforeMain.url}
-                          alt={`Before ${order.brandModel}`}
-                          loading="lazy"
-                          style={{
-                            width: "100%",
-                            maxHeight: 340,
-                            aspectRatio: "4 / 5",
-                            objectFit: "cover",
-                            borderRadius: 4,
-                            background: "#f8fafc",
-                            display: "block",
-                          }}
-                        />
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            fontSize: 12,
-                            marginTop: 4,
-                            gap: 6,
-                          }}
-                        >
-                          <span style={{ color: "#475569" }}>
-                            Oleh: {beforeMain.takenByName || "-"}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleDownloadSingle(
-                                order,
-                                "before",
-                                "samping",
-                                beforeMain
-                              )
-                            }
-                            disabled={Boolean(
-                              busyMap[`dl:${order.id}:before:samping`]
-                            )}
-                          >
-                            Unduh
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div
-                        style={{
-                          aspectRatio: "4 / 5",
-                          maxHeight: 340,
-                          background: "#f8fafc",
-                          border: "1px dashed #cbd5e1",
-                          borderRadius: 4,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: 12,
-                          color: "#64748b",
-                        }}
-                      >
-                        Belum ada foto Before
-                      </div>
-                    )}
-                  </figure>
-
-                  <figure style={{ margin: 0 }}>
-                    <figcaption
-                      style={{
-                        fontSize: 12,
-                        fontWeight: "bold",
-                        marginBottom: 4,
-                      }}
-                    >
-                      After (Samping)
-                    </figcaption>
-                    {afterMain?.url ? (
-                      <div>
-                        <img
-                          src={afterMain.url}
-                          alt={`After ${order.brandModel}`}
-                          loading="lazy"
-                          style={{
-                            width: "100%",
-                            maxHeight: 340,
-                            aspectRatio: "4 / 5",
-                            objectFit: "cover",
-                            borderRadius: 4,
-                            background: "#f8fafc",
-                            display: "block",
-                          }}
-                        />
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            fontSize: 12,
-                            marginTop: 4,
-                            gap: 6,
-                          }}
-                        >
-                          <span style={{ color: "#475569" }}>
-                            Oleh: {afterMain.takenByName || "-"}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleDownloadSingle(
-                                order,
-                                "after",
-                                "samping",
-                                afterMain
-                              )
-                            }
-                            disabled={Boolean(
-                              busyMap[`dl:${order.id}:after:samping`]
-                            )}
-                          >
-                            Unduh
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div
-                        style={{
-                          aspectRatio: "4 / 5",
-                          maxHeight: 340,
-                          background: "#fef9c3",
-                          border: "1px dashed #eab308",
-                          borderRadius: 4,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          fontSize: 12,
-                          color: "#854d0e",
-                          padding: 8,
-                          textAlign: "center",
-                        }}
-                      >
-                        Belum ada foto After (samping)
-                      </div>
-                    )}
-                  </figure>
-                </div>
-
-                {/* Extra photo download shortcuts */}
-                {allPhotos.some((item) => item.slot !== "samping") && (
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: 8,
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                      marginBottom: 12,
-                      fontSize: 12,
-                    }}
-                  >
-                    <span style={{ color: "#475569" }}>Foto lain:</span>
-                    {allPhotos
-                      .filter((item) => item.slot !== "samping")
-                      .map((item) => {
-                        const dlKey = `dl:${order.id}:${item.stage}:${item.slot}`;
-                        return (
-                          <button
-                            key={dlKey}
-                            type="button"
-                            onClick={() =>
-                              handleDownloadSingle(
-                                order,
-                                item.stage,
-                                item.slot,
-                                item.photo
-                              )
-                            }
-                            disabled={Boolean(busyMap[dlKey])}
-                          >
-                            Unduh {STAGE_LABELS[item.stage]} {item.slot}
-                          </button>
-                        );
-                      })}
-                  </div>
-                )}
-
-                {/* Content Status Buttons (admin & owner) */}
-                <div
-                  style={{
-                    display: "flex",
-                    gap: 8,
-                    flexWrap: "wrap",
-                    alignItems: "center",
-                    paddingTop: 10,
-                    borderTop: "1px solid #e2e8f0",
-                  }}
-                >
-                  <span style={{ fontSize: 13, fontWeight: "bold" }}>
-                    Status Konten:
-                  </span>
-                  {CONTENT_STATUS_OPTIONS.map((opt) => {
-                    const isActive = currentContentStatus === opt;
-                    return (
-                      <button
-                        key={opt}
-                        type="button"
-                        disabled={statusBusy || isActive}
-                        onClick={() => handleContentStatusChange(order.id, opt)}
-                        style={{
-                          background: isActive ? "#166534" : "#ffffff",
-                          color: isActive ? "#ffffff" : "#0f172a",
-                          border: "1px solid #166534",
-                          borderRadius: 4,
-                          padding: "4px 10px",
-                          fontSize: 13,
-                          cursor: isActive ? "default" : "pointer",
-                        }}
-                      >
-                        {CONTENT_STATUS_LABELS[opt]}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Owner-only Featured & Note editor */}
-                {isOwner ? (
-                  <div
-                    style={{
-                      marginTop: 10,
-                      paddingTop: 10,
-                      borderTop: "1px solid #e2e8f0",
-                      display: "grid",
-                      gap: 8,
-                    }}
-                  >
-                    <label
-                      style={{
-                        display: "inline-flex",
-                        gap: 8,
-                        alignItems: "center",
-                        fontSize: 13,
-                        cursor: "pointer",
-                        width: "fit-content",
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={Boolean(order.isFeatured)}
-                        disabled={featuredBusy}
-                        onChange={() => handleToggleFeatured(order)}
-                      />
-                      Tandai Featured (Portofolio / Highlight)
-                    </label>
-
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: 8,
-                        flexWrap: "wrap",
-                        alignItems: "flex-start",
-                      }}
-                    >
-                      <textarea
-                        rows={2}
-                        placeholder="Catatan owner untuk tim konten..."
-                        value={ownerNoteDrafts[order.id] ?? ""}
-                        onChange={(e) =>
-                          setOwnerNoteDrafts((prev) => ({
-                            ...prev,
-                            [order.id]: e.target.value,
-                          }))
-                        }
-                        style={{ flex: "1 1 240px", fontSize: 13 }}
-                      />
                       <button
                         type="button"
-                        disabled={noteBusy}
-                        onClick={() => handleSaveOwnerNote(order)}
+                        onClick={() => handleDownloadZip(order)}
+                        disabled={zipBusy || allPhotos.length === 0}
+                        className="min-h-[48px] cursor-pointer rounded-xl bg-emerald-800 px-4 text-xs font-semibold text-white transition-colors hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        {noteBusy ? "Menyimpan..." : "Simpan Catatan"}
+                        {zipBusy
+                          ? "Membuat ZIP..."
+                          : `Download ZIP (${allPhotos.length})`}
                       </button>
                     </div>
                   </div>
-                ) : (
-                  order.ownerNote && (
-                    <div
-                      style={{
-                        marginTop: 10,
-                        padding: 8,
-                        background: "#f8fafc",
-                        border: "1px solid #e2e8f0",
-                        borderRadius: 4,
-                        fontSize: 13,
-                      }}
-                    >
-                      <strong>Catatan Owner:</strong> {order.ownerNote}
-                    </div>
-                  )
-                )}
-              </article>
-            );
-          })}
-        </div>
-      )}
 
-      {!loading && hasMore && (
-        <div style={{ marginTop: 16 }}>
-          <button
-            type="button"
-            onClick={handleLoadMore}
-            disabled={loadingMore}
-          >
-            {loadingMore ? "Memuat..." : "Muat Lebih Banyak"}
-          </button>
-        </div>
-      )}
-    </main>
+                  {/* Side-by-side Before / After comparison */}
+                  <div className="mb-3 grid grid-cols-2 gap-3">
+                    <figure className="m-0">
+                      <figcaption className="mb-1.5 text-xs font-semibold text-slate-700">
+                        Before (Samping)
+                      </figcaption>
+                      {beforeMain?.url ? (
+                        <div>
+                          <img
+                            src={beforeMain.url}
+                            alt={`Before ${order.brandModel}`}
+                            loading="lazy"
+                            className="aspect-[4/5] max-h-[360px] w-full rounded-xl bg-slate-100 object-cover"
+                          />
+                          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                            <span className="truncate text-xs text-slate-500">
+                              Oleh: {beforeMain.takenByName || "-"}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleDownloadSingle(
+                                  order,
+                                  "before",
+                                  "samping",
+                                  beforeMain
+                                )
+                              }
+                              disabled={Boolean(
+                                busyMap[`dl:${order.id}:before:samping`]
+                              )}
+                              className="min-h-[48px] cursor-pointer rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                            >
+                              Unduh
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex aspect-[4/5] max-h-[360px] w-full items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 text-center text-xs text-slate-400">
+                          Belum ada foto Before
+                        </div>
+                      )}
+                    </figure>
+
+                    <figure className="m-0">
+                      <figcaption className="mb-1.5 text-xs font-semibold text-slate-700">
+                        After (Samping)
+                      </figcaption>
+                      {afterMain?.url ? (
+                        <div>
+                          <img
+                            src={afterMain.url}
+                            alt={`After ${order.brandModel}`}
+                            loading="lazy"
+                            className="aspect-[4/5] max-h-[360px] w-full rounded-xl bg-slate-100 object-cover"
+                          />
+                          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                            <span className="truncate text-xs text-slate-500">
+                              Oleh: {afterMain.takenByName || "-"}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleDownloadSingle(
+                                  order,
+                                  "after",
+                                  "samping",
+                                  afterMain
+                                )
+                              }
+                              disabled={Boolean(
+                                busyMap[`dl:${order.id}:after:samping`]
+                              )}
+                              className="min-h-[48px] cursor-pointer rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                            >
+                              Unduh
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex aspect-[4/5] max-h-[360px] w-full items-center justify-center rounded-xl border border-dashed border-yellow-400 bg-yellow-50 p-3 text-center text-xs font-medium text-yellow-900">
+                          Belum ada foto After (samping)
+                        </div>
+                      )}
+                    </figure>
+                  </div>
+
+                  {/* Extra photo download shortcuts */}
+                  {allPhotos.some((item) => item.slot !== "samping") && (
+                    <div className="mb-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                      <span className="text-xs font-medium text-slate-500">
+                        Foto lain:
+                      </span>
+                      {allPhotos
+                        .filter((item) => item.slot !== "samping")
+                        .map((item) => {
+                          const dlKey = `dl:${order.id}:${item.stage}:${item.slot}`;
+                          return (
+                            <button
+                              key={dlKey}
+                              type="button"
+                              onClick={() =>
+                                handleDownloadSingle(
+                                  order,
+                                  item.stage,
+                                  item.slot,
+                                  item.photo
+                                )
+                              }
+                              disabled={Boolean(busyMap[dlKey])}
+                              className="min-h-[48px] cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+                            >
+                              Unduh {STAGE_LABELS[item.stage]} {item.slot}
+                            </button>
+                          );
+                        })}
+                    </div>
+                  )}
+
+                  {/* Content Status Buttons (admin & owner) */}
+                  <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                    <span className="mr-1 text-xs font-semibold text-slate-700">
+                      Status Konten:
+                    </span>
+                    {CONTENT_STATUS_OPTIONS.map((opt) => {
+                      const isActive = currentContentStatus === opt;
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          disabled={statusBusy || isActive}
+                          onClick={() => handleContentStatusChange(order.id, opt)}
+                          className={[
+                            "min-h-[48px] rounded-xl border px-3.5 text-xs font-semibold transition-colors",
+                            isActive
+                              ? "cursor-default border-emerald-800 bg-emerald-800 text-white"
+                              : "cursor-pointer border-emerald-800/30 bg-white text-emerald-900 hover:bg-emerald-50",
+                          ].join(" ")}
+                        >
+                          {CONTENT_STATUS_LABELS[opt]}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Owner-only Featured & Note editor */}
+                  {isOwner ? (
+                    <div className="mt-3 grid gap-3 border-t border-slate-100 pt-3">
+                      <label className="inline-flex min-h-[48px] w-fit cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-medium text-slate-800">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(order.isFeatured)}
+                          disabled={featuredBusy}
+                          onChange={() => handleToggleFeatured(order)}
+                          className="h-5 w-5 rounded accent-emerald-800"
+                        />
+                        <span>Tandai Featured (Highlight)</span>
+                      </label>
+
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                        <textarea
+                          rows={2}
+                          placeholder="Catatan owner untuk tim konten..."
+                          value={ownerNoteDrafts[order.id] ?? ""}
+                          onChange={(e) =>
+                            setOwnerNoteDrafts((prev) => ({
+                              ...prev,
+                              [order.id]: e.target.value,
+                            }))
+                          }
+                          className="min-h-[64px] flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          disabled={noteBusy}
+                          onClick={() => handleSaveOwnerNote(order)}
+                          className="min-h-[48px] shrink-0 cursor-pointer rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                        >
+                          {noteBusy ? "Menyimpan..." : "Simpan Catatan"}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    order.ownerNote && (
+                      <div className="mt-3 rounded-xl border border-yellow-300 bg-yellow-50 px-3.5 py-2.5 text-xs text-yellow-900">
+                        <strong>Catatan Owner:</strong> {order.ownerNote}
+                      </div>
+                    )
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {!loading && hasMore && (
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={handleLoadMore}
+              disabled={loadingMore}
+              className="min-h-[48px] w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            >
+              {loadingMore ? "Memuat..." : "Muat Lebih Banyak"}
+            </button>
+          </div>
+        )}
+      </main>
+
+      <Toast
+        message={toast.message}
+        type={toast.type}
+        onClose={() => setToast({ message: "", type: "info" })}
+      />
+
+      <BottomNav />
+    </div>
   );
 }
 
