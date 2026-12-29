@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { createOrder, TREATMENT_OPTIONS } from "../services/orderService";
+import { getActiveTreatments } from "../services/settingsService";
 
 function NewOrderPage() {
   const { profile } = useAuth();
@@ -11,12 +12,38 @@ function NewOrderPage() {
   const [brandModel, setBrandModel] = useState("");
   const [color, setColor] = useState("");
   const [material, setMaterial] = useState("");
+  const [treatmentOptions, setTreatmentOptions] = useState(TREATMENT_OPTIONS);
   const [treatments, setTreatments] = useState(["Shoes Cleaning"]);
   const [notes, setNotes] = useState("");
   const [allowContent, setAllowContent] = useState(true);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadTreatments() {
+      try {
+        const result = await getActiveTreatments();
+        if (cancelled) return;
+        const options = result.treatments;
+        setTreatmentOptions(options);
+        setTreatments((prev) => prev.filter((item) => options.includes(item)));
+      } catch (err) {
+        console.error(err);
+        // Tetap fallback ke TREATMENT_OPTIONS jika koleksi services gagal dimuat
+        if (!cancelled) {
+          setTreatmentOptions(TREATMENT_OPTIONS);
+        }
+      }
+    }
+
+    loadTreatments();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function handleToggleTreatment(option) {
     setTreatments((prev) =>
@@ -113,16 +140,22 @@ function NewOrderPage() {
 
         <fieldset style={{ display: "grid", gap: 6, padding: 10 }}>
           <legend>Jenis Treatment *</legend>
-          {TREATMENT_OPTIONS.map((option) => (
-            <label key={option} style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <input
-                type="checkbox"
-                checked={treatments.includes(option)}
-                onChange={() => handleToggleTreatment(option)}
-              />
-              {option}
-            </label>
-          ))}
+          {treatmentOptions.length === 0 ? (
+            <p style={{ margin: 0, fontSize: 13 }}>
+              Belum ada layanan aktif. Hubungi owner untuk mengaktifkan layanan.
+            </p>
+          ) : (
+            treatmentOptions.map((option) => (
+              <label key={option} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <input
+                  type="checkbox"
+                  checked={treatments.includes(option)}
+                  onChange={() => handleToggleTreatment(option)}
+                />
+                {option}
+              </label>
+            ))
+          )}
         </fieldset>
 
         <label style={{ display: "grid", gap: 4 }}>

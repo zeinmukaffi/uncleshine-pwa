@@ -1,0 +1,150 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDocPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function userExists() {
+      return isSignedIn() && exists(userDocPath());
+    }
+
+    function userData() {
+      return get(userDocPath()).data;
+    }
+
+    function isActiveUser() {
+      return userExists() && userData().active == true;
+    }
+
+    function hasRole(role) {
+      return isActiveUser() && userData().role == role;
+    }
+
+    function isStaff() {
+      return hasRole('staff');
+    }
+
+    function isAdmin() {
+      return hasRole('admin');
+    }
+
+    function isOwner() {
+      return hasRole('owner');
+    }
+
+    function isValidRole(role) {
+      return role in ['staff', 'admin', 'owner'];
+    }
+
+    function isValidOrderStatus(status) {
+      return status in ['waiting_before', 'in_progress', 'completed'];
+    }
+
+    function isValidContentStatus(status) {
+      return status in ['unreviewed', 'ready_to_post', 'posted'];
+    }
+
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // Users collection
+    // - Self read allowed even if active == false (so AuthContext shows disabled message)
+    // - Owner can list, create, update, and delete user profile docs
+    match /users/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isOwner());
+      allow list: if isOwner();
+      allow create: if isOwner()
+        && request.resource.data.keys().hasOnly(['name', 'role', 'active'])
+        && request.resource.data.name is string
+        && isValidRole(request.resource.data.role)
+        && request.resource.data.active is bool;
+      allow update: if isOwner()
+        && changedKeys().hasOnly(['name', 'role', 'active'])
+        && request.resource.data.name is string
+        && isValidRole(request.resource.data.role)
+        && request.resource.data.active is bool;
+      allow delete: if isOwner();
+    }
+
+    // Services / treatment master list
+    // - Active users can read
+    // - Owner can write
+    match /services/{serviceId} {
+      allow read: if isActiveUser();
+      allow create, update: if isOwner()
+        && request.resource.data.keys().hasOnly(['name', 'active', 'sortOrder'])
+        && request.resource.data.name is string
+        && request.resource.data.active is bool
+        && request.resource.data.sortOrder is number;
+      allow delete: if isOwner();
+    }
+
+    // Orders collection
+    // - Active users can read
+    // - Staff: create + update allowed operational fields only (no delete, no contentStatus/isFeatured/ownerNote)
+    // - Admin: create + update incl. contentStatus (no delete, no isFeatured/ownerNote)
+    // - Owner: full access
+    match /orders/{orderId} {
+      allow read: if isActiveUser();
+
+      allow create: if isOwner() || (
+        (isStaff() || isAdmin())
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.status == 'waiting_before'
+        && request.resource.data.contentStatus == 'unreviewed'
+        && request.resource.data.isFeatured == false
+        && request.resource.data.ownerNote == ''
+        && request.resource.data.notaNumber is string
+        && request.resource.data.brandModel is string
+        && request.resource.data.treatments is list
+        && request.resource.data.allowContent is bool
+      );
+
+      allow update: if isOwner() || (
+        isStaff()
+        && changedKeys().hasOnly([
+          'photos',
+          'status',
+          'updatedAt',
+          'brandModel',
+          'color',
+          'material',
+          'treatments',
+          'notes',
+          'allowContent'
+        ])
+        && isValidOrderStatus(request.resource.data.status)
+      ) || (
+        isAdmin()
+        && changedKeys().hasOnly([
+          'photos',
+          'status',
+          'updatedAt',
+          'brandModel',
+          'color',
+          'material',
+          'treatments',
+          'notes',
+          'allowContent',
+          'contentStatus'
+        ])
+        && isValidOrderStatus(request.resource.data.status)
+        && isValidContentStatus(request.resource.data.contentStatus)
+      );
+
+      allow delete: if isOwner();
+    }
+
+    // Deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
